@@ -391,7 +391,7 @@ async function teamPartsOf(runtime, kit, config, start) {
             await recordConfigDir(runtime.files, kit.paths.configDirRecord, hostHome).catch(() => undefined);
         }
     }
-    const recorded = id === undefined || hostSession === undefined ? undefined : await recordSessionStart(runtime, kit, roster.ids, id, hostSession, start.transcript);
+    const recorded = id === undefined || hostSession === undefined ? undefined : await recordSessionStart(runtime, kit, roster.ids, id, hostSession, start.transcript, start.start);
     if (id !== undefined && hostSession !== undefined && start.start === 'compacted') {
         // As logStart: a start never fails for its bookkeeping; the lines then stay as shown, as before T4228.
         await forgetShownAtCompact(runtime, kit, id, hostSession).catch(() => undefined);
@@ -399,6 +399,7 @@ async function teamPartsOf(runtime, kit, config, start) {
     const envBindNote = fromEnv === undefined || id === undefined || hostSession === undefined ? undefined : await bindNamedTab(runtime, kit, id, hostSession);
     return {
         recordNote: recorded?.failure,
+        modesNote: recorded?.modes,
         envBindNote,
         duplicateNote: recorded?.duplicate,
         // A project's rules file the session's host cannot read comes after the teams' own, which keep the room first (T6158).
@@ -878,6 +879,7 @@ export async function sessionStart(args, runtime) {
         ? await teamPartsOf(runtime, kit, kit.load.config, event ?? UNKNOWN_START)
         : {
             recordNote: undefined,
+            modesNote: undefined,
             envBindNote: undefined,
             teamRules: [],
             keptRulesAbove: [],
@@ -912,7 +914,7 @@ export async function sessionStart(args, runtime) {
         await ensureWatch(runtime, kit, kit.load.config).catch(() => undefined);
     }
     const status = opens ? await statusNoticeOf(runtime, { kind: 'team', team: found.team, seat: startSeatOf(kit, parts) }, { kind: 'found', team: found.team, load: kit.load }, kit) : undefined;
-    writeReply(runtime, 'session-start', sessionStartReply(context, [status, parts.duplicateNote, parts.modelNote, parts.recordNote, parts.envBindNote, requirementsNote]));
+    writeReply(runtime, 'session-start', sessionStartReply(context, [status, parts.duplicateNote, parts.modelNote, parts.recordNote, parts.modesNote, parts.envBindNote, requirementsNote]));
     return EXIT.ok;
 }
 /** What the TEAM install step says where no pointer names a team: the status line says "no team yet" in its place. */

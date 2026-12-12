@@ -22,6 +22,37 @@ export function withModes(env, names, recorded) {
     const set = Object.entries(recorded).filter(([name]) => declared.has(name.toUpperCase()));
     return Object.fromEntries([...kept, ...set]);
 }
+/** The starts that begin a host session in this process's environment; any other carries on one begun elsewhere. */
+const OWN_START_KINDS = new Set(['new', 'cleared', undefined]);
+/**
+ * The modes host session start `kind` runs with, as its hook reads `told` in its environment and the session's record
+ * kept `kept` for the same host session. On a host whose sessions keep the modes they began with through a compaction
+ * and a resume (`onResume` `kept`, the host port's `childEnv.modesOnResume`, T6500), those are kept as recorded,
+ * whatever the resuming command's environment; a resume or fork of one no record holds is unknown, never guessed from
+ * the environment. A new host session, a /clear, a host that names no start kind and every start on a host whose
+ * resumes take the environment's modes run with `told`.
+ */
+export function startModesOf(told, onResume, kind, kept) {
+    if (told === undefined) {
+        return { modes: undefined, unapplied: undefined };
+    }
+    if (onResume === 'environment') {
+        return { modes: told, unapplied: undefined };
+    }
+    const modes = kept ?? (OWN_START_KINDS.has(kind) ? told : undefined);
+    const unapplied = Object.keys(told).length > 0 && (modes === undefined || !sameModes(modes, told)) ? told : undefined;
+    return { modes, unapplied };
+}
+/** Whether `a` and `b` set the same variables to the same values. */
+export function sameModes(a, b) {
+    const names = Object.keys(a);
+    return names.length === Object.keys(b).length && names.every((name) => b[name] === a[name]);
+}
+/** `modes` as words: `NAME=value` each, or that it sets none. */
+export function modesText(modes) {
+    const set = Object.entries(modes).map(([name, value]) => `${name}=${value}`);
+    return set.length === 0 ? 'no mode variable' : set.join(', ');
+}
 /**
  * A record's `modes` field; undefined when it is missing or damaged, so a damaged one costs only the modes, never the
  * record that holds it.

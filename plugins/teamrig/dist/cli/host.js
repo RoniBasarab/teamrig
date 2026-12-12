@@ -2,7 +2,7 @@ import { posix, win32 } from 'node:path';
 import { KIT_NAME } from "../core/home.js";
 import { isUnsupported, } from "../ports/host/index.js";
 import { DEFAULT_HOST } from "../composition/adapters.js";
-import { modesOf } from "../open/host-modes.js";
+import { modesOf, startModesOf } from "../open/host-modes.js";
 import { isEffortLevel } from "../config/types.js";
 import { RefusedError } from "./runtime.js";
 /**
@@ -188,6 +188,18 @@ export function modeVariablesOf(runtime) {
 export function recordedModesOf(runtime) {
     const names = modeVariablesOf(runtime);
     return names.length === 0 ? undefined : modesOf(runtime.env, names, runtime.platform);
+}
+/**
+ * The modes host session start `kind` of this run's host runs with (`startModesOf`), by the modes this environment
+ * sets, the host's word on which ones a resume runs in (`childEnv.modesOnResume`, `environment` when it gives none)
+ * and those the session's record kept for the same host session.
+ */
+export function hostStartModesOf(runtime, kind, kept) {
+    return startModesOf(recordedModesOf(runtime), hostModesOnResume(runtime), kind, kept);
+}
+/** Which modes a resumed or compacted session of this run's host runs in (`childEnv.modesOnResume`), `environment` when it gives none. */
+export function hostModesOnResume(runtime) {
+    return launcherIfTold(runtime)?.childEnv.modesOnResume ?? 'environment';
 }
 /**
  * The id of the shipped host adapter this run works in, as `--host` takes it. The run's host is the very source

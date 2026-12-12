@@ -63,7 +63,7 @@ function searchFindings(call, dir, rules) {
     }
     return grepIncludes(call.glob ?? '')
         .filter((glob) => mayPick(rules, target, glob))
-        .map((glob) => ({ kind: 'file', path: glob }));
+        .map((glob) => ({ kind: 'glob', glob }));
 }
 /**
  * True when a Grep `glob` may pick a secret file in `target`: one of its `{a,b}` alternatives may, or it is too long

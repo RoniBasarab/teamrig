@@ -1,11 +1,18 @@
 import { errorMessage } from "../../core/guards.js";
 import { KIT_NAME } from "../../core/home.js";
 import { DEFAULT_HOST } from "../../composition/adapters.js";
+import { modesText } from "../../open/host-modes.js";
 import { SessionRecordStore } from "../../sessions/record.js";
-import { hostIdOf, hostNameOf, recordedModesOf, recordHostNameOf } from "../host.js";
+import { hostIdOf, hostNameOf, hostStartModesOf, recordHostNameOf } from "../host.js";
 import { isLiveRunOwn, liveRunOf } from "../live-run.js";
 import { hookSession } from "../session-process.js";
 const RECORDED = { failure: undefined, duplicate: undefined };
+/** The note for a host session that runs in `modes` (undefined: unknown) while this start's environment set `unapplied`. */
+function unappliedModesText(id, host, modes, unapplied) {
+    const runs = modes === undefined ? `${KIT_NAME} cannot tell which modes it runs in, as no record holds its first start` : `it runs with ${modesText(modes)}, as it began`;
+    return (`Session ${id} resumed a ${host} session that keeps the modes it began with, so ${modesText(unapplied)} from this start's environment does not apply: ${runs}. ` +
+        `To run in them, start a fresh one: ${KIT_NAME} open ${id} --fresh.`);
+}
 /**
  * Records where session `id`, of a team whose sessions are `ids`, started (src/sessions/record.ts): the tab's Claude
  * Code session and its transcript (undefined: the payload named none), and its host process (`hookSession`): this
@@ -17,7 +24,7 @@ const RECORDED = { failure: undefined, duplicate: undefined };
  * keeps that record too, with a note. It never throws: a failure is the note the start shows, and the next start
  * records again.
  */
-export async function recordSessionStart(runtime, kit, ids, id, hostSession, transcript) {
+export async function recordSessionStart(runtime, kit, ids, id, hostSession, transcript, kind) {
     try {
         const sessionPid = await hookSession(runtime);
         if (sessionPid === undefined) {
@@ -38,7 +45,10 @@ export async function recordSessionStart(runtime, kit, ids, id, hostSession, tra
             };
         }
         const host = hostIdOf(runtime);
-        const modes = recordedModesOf(runtime);
+        const store = new SessionRecordStore(runtime.files, kit.paths);
+        const prior = await store.read(id);
+        const kept = prior?.hostSession === hostSession ? prior.modes : undefined;
+        const { modes, unapplied } = hostStartModesOf(runtime, kind, kept);
         const record = {
             claudePid: sessionPid,
             hostSession,
@@ -46,11 +56,11 @@ export async function recordSessionStart(runtime, kit, ids, id, hostSession, tra
             ...(transcript === undefined ? {} : { transcript }),
             // The default host is left out, so a record reads the same to a teamrig that keeps no host.
             ...(host === DEFAULT_HOST ? {} : { host }),
-            // A resume of this host session sets them again (T6048); a host that declares none records none.
+            // A resume of this host session sets them again (T6048); kept from its first start (T6500); none on a host that declares none.
             ...(modes === undefined ? {} : { modes }),
         };
-        await new SessionRecordStore(runtime.files, kit.paths).write(id, record);
-        return RECORDED;
+        await store.write(id, record);
+        return unapplied === undefined ? RECORDED : { ...RECORDED, modes: unappliedModesText(id, hostNameOf(runtime), modes, unapplied) };
     }
     catch (error) {
         return { failure: `${KIT_NAME} could not record the ${hostNameOf(runtime)} process of session ${id} (${errorMessage(error)}).`, duplicate: undefined };

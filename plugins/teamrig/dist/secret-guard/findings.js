@@ -9,6 +9,10 @@ export function describeFinding(finding) {
             return finding.via;
         case 'file':
             return `the content of ${finding.path}`;
+        case 'glob':
+            // T2799: a search of a folder by path passes, while the same folder as `dir/**` is refused; the reason says why.
+            return (`the content of any secret file the Grep glob ${finding.glob} picks (a glob overrides ripgrep's skips, so it ` +
+                'reads gitignored and hidden files such as .env too; name only the kinds searched, such as dir/**/*.ts)');
         case 'environment':
             return 'the whole environment';
         case 'variable':
