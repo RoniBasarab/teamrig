@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.561.0](https://github.com/teamrig/teamrig/compare/teamrig-v0.560.0...teamrig-v0.561.0) (2026-12-12)
+
+
+### Features
+
+* **register:** an import's new task can carry a note, written as an update after its create (T6771) ([af79ce4](https://github.com/teamrig/teamrig/commit/af79ce4c2bee5e797279061db628a1c2bf8f9009))
+
+
+### Bug Fixes
+
+* **sync:** an archived task holds its issue only until the issue changes after it; then the sync adds a task naming it (T6771) ([b1f98ef](https://github.com/teamrig/teamrig/commit/b1f98efc3ca3aa579e8dfc99afeed5ebb24d6306))
+* **sync:** hold the issues of tasks a rotation archived, adding no second task (T6771) ([fb0f129](https://github.com/teamrig/teamrig/commit/fb0f1294e759e80a5824985a3246d83cf600ce6d))
+
 ## [0.560.0](https://github.com/teamrig/teamrig/compare/teamrig-v0.559.0...teamrig-v0.560.0) (2026-12-12)
 
 
